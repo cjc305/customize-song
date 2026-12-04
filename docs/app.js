@@ -116,7 +116,7 @@ btnRegen.addEventListener("click", async () => {
 });
 lyricsEl.addEventListener("input", () => { lyricsEl.dataset.edited = "1"; });
 
-// 「（主歌 1）」「【副歌】」「副歌：」→ [Verse 1]、[Chorus]（試聽靠段落標籤找出第一段）
+// 「（主歌 1）」「【副歌】」「副歌：」→ [Verse 1]、[Chorus]（ACE-Step 認得的段落標籤）
 const SECTIONS = [
   [/^(前奏|intro)$/i, "Intro"],
   [/^(預副歌|導歌|pre-?chorus)$/i, "Pre-Chorus"],
@@ -158,7 +158,7 @@ btnConfirm.addEventListener("click", async () => {
     location.href = `song.html?id=${encodeURIComponent(out.id)}`;
   } catch (err) {
     reviewErr.textContent = friendly(err);
-    busy(btnConfirm, false, "確定，先做試聽");
+    busy(btnConfirm, false, "確定，做成歌曲");
     btnRegen.disabled = btnBack.disabled = false;
   }
 });
