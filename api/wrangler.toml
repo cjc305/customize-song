@@ -17,8 +17,14 @@ STALE_MINUTES = "20"
 [[d1_databases]]
 binding = "DB"
 database_name = "customize-song"
-database_id = "REPLACE_WITH_D1_ID"   # npx wrangler d1 create customize-song 後填入
+database_id = "6f0c7fa1-956b-45dc-9f86-eab663470e63"
 
-[[r2_buckets]]
-binding = "AUDIO"
-bucket_name = "customize-song-audio"
+# 音檔儲存：有 AUDIO（R2）就用 R2，否則用 AUDIO_KV（Workers KV，免綁卡，1GB / 每天 1000 次寫入）
+# 啟用 R2 後：建立 bucket（npx wrangler r2 bucket create customize-song-audio），取消下面註解再部署
+# [[r2_buckets]]
+# binding = "AUDIO"
+# bucket_name = "customize-song-audio"
+
+[[kv_namespaces]]
+binding = "AUDIO_KV"
+id = "d86a48cc1b0843f591763a8d077aff12"

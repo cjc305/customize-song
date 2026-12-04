@@ -3,4 +3,4 @@
 window.SONG_API_BASE =
   location.hostname === "localhost" || location.hostname === "127.0.0.1"
     ? "http://127.0.0.1:8787"
-    : "https://customize-song-api.REPLACE_ME.workers.dev";
+    : "https://customize-song-api.cjc305.workers.dev";

@@ -119,17 +119,18 @@ async function getAudio(id, request, env) {
   const row = await env.DB.prepare("SELECT audio_key, recipient FROM orders WHERE id = ? AND status = 'done'").bind(id).first();
   if (!row || !row.audio_key) return json({ error: "not found" }, 404);
 
-  const obj = await env.AUDIO.get(row.audio_key, { range: request.headers });
-  if (!obj) return json({ error: "not found" }, 404);
-
   const headers = new Headers();
-  obj.writeHttpMetadata(headers);
   headers.set("Content-Type", "audio/mpeg");
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cache-Control", "private, max-age=86400");
-  headers.set("ETag", obj.httpEtag);
   const filename = encodeURIComponent(`給${row.recipient}的歌.mp3`);
   headers.set("Content-Disposition", `inline; filename*=UTF-8''${filename}`);
+
+  if (!env.AUDIO) return serveFromKV(row.audio_key, request, env, headers);
+
+  const obj = await env.AUDIO.get(row.audio_key, { range: request.headers });
+  if (!obj) return json({ error: "not found" }, 404);
+  headers.set("ETag", obj.httpEtag);
 
   if (obj.range && request.headers.has("Range")) {
     const start = obj.range.offset ?? 0;
@@ -140,6 +141,28 @@ async function getAudio(id, request, env) {
   }
   headers.set("Content-Length", String(obj.size));
   return new Response(request.method === "HEAD" ? null : obj.body, { status: 200, headers });
+}
+
+async function serveFromKV(key, request, env, headers) {
+  const buf = await env.AUDIO_KV.get(key, { type: "arrayBuffer", cacheTtl: 3600 });
+  if (!buf) return json({ error: "not found" }, 404);
+  const size = buf.byteLength;
+
+  const m = (request.headers.get("Range") || "").match(/^bytes=(\d*)-(\d*)$/);
+  if (m && (m[1] || m[2])) {
+    let start, end;
+    if (m[1]) { start = +m[1]; end = m[2] ? Math.min(+m[2], size - 1) : size - 1; }
+    else { start = Math.max(0, size - +m[2]); end = size - 1; }
+    if (start > end || start >= size) {
+      headers.set("Content-Range", `bytes */${size}`);
+      return new Response(null, { status: 416, headers });
+    }
+    headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+    headers.set("Content-Length", String(end - start + 1));
+    return new Response(request.method === "HEAD" ? null : buf.slice(start, end + 1), { status: 206, headers });
+  }
+  headers.set("Content-Length", String(size));
+  return new Response(request.method === "HEAD" ? null : buf, { status: 200, headers });
 }
 
 // ---------- worker 端點 ----------
@@ -167,7 +190,13 @@ async function putAudio(id, request, env) {
   const row = await env.DB.prepare("SELECT status FROM orders WHERE id = ?").bind(id).first();
   if (!row || row.status !== "processing") return json({ error: "訂單不在處理中" }, 409);
   const key = `songs/${id}.mp3`;
-  await env.AUDIO.put(key, request.body, { httpMetadata: { contentType: "audio/mpeg" } });
+  if (env.AUDIO) {
+    await env.AUDIO.put(key, request.body, { httpMetadata: { contentType: "audio/mpeg" } });
+  } else {
+    const buf = await request.arrayBuffer();
+    if (buf.byteLength > 24 * 1024 * 1024) return json({ error: "音檔超過 KV 上限 25MB" }, 413);
+    await env.AUDIO_KV.put(key, buf);
+  }
   await env.DB.prepare("UPDATE orders SET audio_key = ? WHERE id = ?").bind(key, id).run();
   return json({ ok: true, key });
 }

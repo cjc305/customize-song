@@ -9,7 +9,7 @@
 使用者 ─→ docs/（GitHub Pages，靜態網頁）
            │ fetch
            ▼
-        api/（Cloudflare Worker + D1 訂單 + R2 音檔，免費額度）
+        api/（Cloudflare Worker + D1 訂單 + R2 或 KV 音檔，免費額度）
            ▲ 輪詢領單 / 上傳 mp3（Bearer WORKER_SECRET）
            │
         worker/（你的電腦，RTX 3060，常駐 ACE-Step 1.5）
@@ -26,6 +26,11 @@ worker 中途掛掉的訂單 20 分鐘後會自動重新排隊。
 | `worker/` | 本地生成：`worker.py`、`lyrics.py`、`run_worker.bat`、`.env.example` |
 | `ACE-Step-1.5/` | 上游模型（不進 git，見下方安裝） |
 | `test_zh_songs.py` | 單純測試中文生成品質的腳本 |
+
+## 線上網址
+
+- 前端：https://cjc305.github.io/customize-song/
+- API：https://customize-song-api.cjc305.workers.dev
 
 ## 本機開發
 
@@ -59,7 +64,7 @@ worker\run_worker.bat                  # 加 --once 只處理現有訂單就結�
 cd api
 npx wrangler login
 npx wrangler d1 create customize-song        # 把回傳的 database_id 填進 wrangler.toml
-npx wrangler r2 bucket create customize-song-audio
+npx wrangler kv namespace create AUDIO_KV     # 免綁卡；或啟用 R2 後改用 r2 bucket（見 wrangler.toml 註解）
 npm run db:init:remote
 npx wrangler secret put WORKER_SECRET        # 輸入一組新的長隨機字串
 npm run deploy                               # 得到 https://customize-song-api.<帳號>.workers.dev
@@ -67,7 +72,8 @@ npm run deploy                               # 得到 https://customize-song-api
 
 再把 `wrangler.toml` 的 `ALLOWED_ORIGINS` 加上 `https://<你的 GitHub 帳號>.github.io`，重新 `npm run deploy`。
 
-> R2 第一次使用需要在 Cloudflare 後台啟用（要綁付款方式，但 10GB 儲存 / 每月百萬次讀取內免費）。
+> 音檔目前存在 Workers KV（免綁卡，1GB、每天 1000 次寫入）。R2 要在後台綁付款方式啟用（10GB 免費），
+> 啟用後建立 bucket、取消 `wrangler.toml` 的 R2 註解再部署即可；API 會自動優先用 R2。舊歌仍在 KV，需要的話再搬。
 
 ### GitHub Pages（前端）
 1. 修改 `docs/config.js` 的正式 API 網址。
