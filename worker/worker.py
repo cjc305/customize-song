@@ -33,7 +33,7 @@ load_env(os.path.join(HERE, ".env"))
 sys.path.insert(0, ACE_ROOT)
 sys.path.insert(0, HERE)
 
-from lyrics import write_lyrics  # noqa: E402
+from lyrics import normalize_lyrics, write_lyrics  # noqa: E402
 
 API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8787").rstrip("/")
 SECRET = os.environ.get("WORKER_SECRET", "")
@@ -203,7 +203,7 @@ def process(dit, llm, order):
     print(f"[worker] 開始 {oid}（給 {order['recipient']}，{stage}）", flush=True)
     out_dir = tempfile.mkdtemp(prefix="song_")
     try:
-        lyrics = (order.get("lyrics") or "").strip() or write_lyrics(order)
+        lyrics = normalize_lyrics(order.get("lyrics") or "") or write_lyrics(order)
         if stage == "preview":
             path = text2music(dit, llm, order, first_verse(lyrics), out_dir)
             upload(oid, "preview", path)

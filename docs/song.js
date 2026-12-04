@@ -47,11 +47,10 @@ function renderLyrics(text, onlyFirst = false) {
 function waitingMsg(order) {
   const what = order.stage === "preview" ? "試聽" : "整首歌";
   if (order.status === "processing") {
-    return order.stage === "preview"
-      ? "AI 正在做 Verse 1 試聽，大約 1 分鐘…"
-      : "正在從試聽接著完成整首歌，大約 2 分鐘…";
+    if (order.stage === "preview") return "AI 正在做 Verse 1 試聽，大約 1 分鐘…";
+    return order.preview_url ? "正在從試聽接著完成整首歌，大約 2 分鐘…" : "AI 正在作曲，大約 1～3 分鐘…";
   }
-  return order.queue_ahead > 0 ? `排隊中，前面還有 ${order.queue_ahead} 個工作（${what}）` : `馬上開始做${what}…`;
+  return order.queue_ahead > 0 ? `排隊中，前面還有 ${order.queue_ahead} 首歌` : `馬上開始做${what}…`;
 }
 
 function renderWaitingPreview(order) {

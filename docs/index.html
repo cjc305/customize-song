@@ -102,21 +102,21 @@
 
       <button class="primary" type="submit">下一步：寫歌詞</button>
       <div class="error" id="error" role="alert"></div>
-      <p class="note">流程：AI 寫歌詞 → 你確認修改 → 試聽第一段 → 滿意再做整首。</p>
+      <p class="note">AI 會先寫好歌詞給你看，確認或修改後才開始做成歌曲。</p>
     </form>
 
     <section id="review" class="card" hidden aria-labelledby="review-title">
       <h2 id="review-title" class="review-title">確認歌詞</h2>
-      <p class="note review-note">直接在下面修改。<b>[Verse]</b> 是主歌、<b>[Chorus]</b> 是副歌、<b>[Bridge]</b> 是橋段，標籤請保留在單獨一行。</p>
+      <p class="note review-note">直接在下面修改。<b>[Verse]</b> 是主歌、<b>[Chorus]</b> 是副歌、<b>[Bridge]</b> 是橋段，標籤請保留在單獨一行（寫成「（主歌）」「（副歌）」也可以）。</p>
       <textarea id="lyrics" class="lyrics-edit" maxlength="3000" spellcheck="false" aria-label="歌詞"></textarea>
       <div class="lyrics-meta"><span id="lyrics-count">0</span> / 3000 字</div>
       <div class="review-actions">
         <button type="button" class="secondary" id="back">← 修改資料</button>
         <button type="button" class="secondary" id="regen">重寫一版</button>
       </div>
-      <button type="button" class="primary" id="confirm">確定，先做試聽</button>
+      <button type="button" class="primary" id="confirm">確定，做成歌曲</button>
       <div class="error" id="review-error" role="alert"></div>
-      <p class="note">會先做第一段主歌給你試聽（約 1 分鐘），滿意再做整首。送出後會得到專屬連結，請收藏好。</p>
+      <p class="note">送出後大約幾分鐘完成，會得到一個專屬連結，請收藏好。</p>
     </section>
 
     <footer>AI 生成的歌曲可能有咬字或旋律上的瑕疵 · 請勿填寫敏感個人資料</footer>

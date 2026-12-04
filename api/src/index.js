@@ -5,7 +5,7 @@ import { GENRES } from "./genres.js";
 
 // 公開端點（前端用）：
 //   POST /api/lyrics                  用 Gemini 寫歌詞草稿（使用者確認後才送單）
-//   POST /api/orders                  建立訂單（先做 Verse 1 試聽）
+//   POST /api/orders                  建立訂單（直接做整首；試聽流程已停用，端點保留）
 //   GET  /api/orders/:id              查訂單狀態 / 歌詞 / 試聽與整首音檔網址
 //   POST /api/orders/:id/confirm      試聽滿意 → 排隊做整首（從試聽延伸）
 //   POST /api/orders/:id/retry        重新試聽（換一個版本，最多 MAX_PREVIEWS 次）
@@ -126,7 +126,7 @@ async function createOrder(request, env) {
   const id = crypto.randomUUID();
   await env.DB.prepare(
     `INSERT INTO orders (id, stage, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics, ip, created_at)
-     VALUES (?, 'preview', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, 'full', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, o.recipient, o.sender, o.relationship, o.occasion, o.story, o.genre, o.voice, o.custom_lyrics, ip, now).run();
 
   return json({ id }, 201);

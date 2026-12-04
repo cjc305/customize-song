@@ -53,10 +53,43 @@ GENRE_ZH = {
 }
 
 
+# 中文段落標示 → ACE-Step 認得的英文標籤
+SECTION_MAP = [
+    (r"前奏|intro", "Intro"),
+    (r"預副歌|導歌|pre-?chorus", "Pre-Chorus"),
+    (r"副歌|chorus|hook", "Chorus"),
+    (r"主歌|verse", "Verse"),
+    (r"橋段|bridge", "Bridge"),
+    (r"間奏|instrumental", "Instrumental Break"),
+    (r"尾聲|結尾|outro|ending", "Outro"),
+]
+_HEADER = re.compile(r"^\s*[\[（(【〔<]?\s*([^\]）)】〕>\s:：]+?)\s*([0-9０-９一二三四五六七八九十]*)\s*[\]）)】〕>]?\s*[:：]?\s*$", re.I)
+_CN_NUM = {"一": "1", "二": "2", "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9", "十": "10"}
+
+
+def normalize_lyrics(text: str) -> str:
+    """把（主歌 1）、【副歌】、副歌：這類段落標示轉成 [Verse 1]、[Chorus]，並拿掉《歌名》行。"""
+    out = []
+    for line in (text or "").splitlines():
+        s = line.strip()
+        if re.fullmatch(r"《[^》]*》|歌名[:：].*", s):
+            continue
+        m = _HEADER.match(s) if s and len(s) <= 20 else None
+        if m:
+            name, num = m.group(1).lower(), m.group(2)
+            for pat, tag in SECTION_MAP:
+                if re.fullmatch(f"(?:{pat})", name, re.I):
+                    num = "".join(_CN_NUM.get(c, c) for c in num).translate(str.maketrans("０１２３４５６７８９", "0123456789"))
+                    line = f"[{tag}{' ' + num if num else ''}]"
+                    break
+        out.append(line)
+    return "\n".join(out).strip()
+
+
 def write_lyrics(order: dict) -> str:
     custom = (order.get("custom_lyrics") or "").strip()
     if custom:
-        return custom
+        return normalize_lyrics(custom)
 
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if key:
