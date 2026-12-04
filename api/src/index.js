@@ -82,11 +82,13 @@ async function createLyrics(request, env) {
 
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   const now = Date.now();
-  const limit = parseInt(env.DAILY_LYRICS_LIMIT_PER_IP || "20", 10);
-  const { n } = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM lyric_drafts WHERE ip = ? AND created_at > ?"
-  ).bind(ip, now - 86400_000).first();
-  if (n >= limit) return json({ error: `今天寫歌詞的次數已達上限（${limit} 次），請明天再來` }, 429);
+  const limit = parseInt(env.DAILY_LYRICS_LIMIT_PER_IP || "0", 10); // 0 = 不限制
+  if (limit > 0) {
+    const { n } = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM lyric_drafts WHERE ip = ? AND created_at > ?"
+    ).bind(ip, now - 86400_000).first();
+    if (n >= limit) return json({ error: `今天寫歌詞的次數已達上限（${limit} 次），請明天再來` }, 429);
+  }
   await env.DB.prepare("INSERT INTO lyric_drafts (ip, created_at) VALUES (?, ?)").bind(ip, now).run();
 
   try {
@@ -113,11 +115,13 @@ async function createOrder(request, env) {
 
   const ip = request.headers.get("CF-Connecting-IP") || "local";
   const now = Date.now();
-  const limit = parseInt(env.DAILY_LIMIT_PER_IP || "5", 10);
-  const { n } = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM orders WHERE ip = ? AND created_at > ?"
-  ).bind(ip, now - 86400_000).first();
-  if (n >= limit) return json({ error: `今天已達上限（每天 ${limit} 首），請明天再來` }, 429);
+  const limit = parseInt(env.DAILY_LIMIT_PER_IP || "0", 10); // 0 = 不限制
+  if (limit > 0) {
+    const { n } = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM orders WHERE ip = ? AND created_at > ?"
+    ).bind(ip, now - 86400_000).first();
+    if (n >= limit) return json({ error: `今天已達上限（每天 ${limit} 首），請明天再來` }, 429);
+  }
 
   const id = crypto.randomUUID();
   await env.DB.prepare(
