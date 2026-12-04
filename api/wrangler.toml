@@ -7,6 +7,10 @@ compatibility_date = "2026-11-01"
 ALLOWED_ORIGINS = "https://cjc305.github.io,http://localhost:8080,http://127.0.0.1:8080"
 # 每個 IP 每 24 小時可下的單數（防濫用）
 DAILY_LIMIT_PER_IP = "5"
+# 每個 IP 每 24 小時可請 AI 寫幾次歌詞草稿
+DAILY_LYRICS_LIMIT_PER_IP = "20"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+# GEMINI_API_KEY 是祕密：npx wrangler secret put GEMINI_API_KEY
 # processing 超過幾分鐘視為 worker 掛掉，重新排隊
 STALE_MINUTES = "20"
 

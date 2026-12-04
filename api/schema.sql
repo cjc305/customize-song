@@ -21,3 +21,10 @@ CREATE TABLE IF NOT EXISTS orders (
 
 CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders (status, created_at);
 CREATE INDEX IF NOT EXISTS idx_orders_ip_created ON orders (ip, created_at);
+
+-- 歌詞草稿呼叫紀錄（只用來限流，不存內容）
+CREATE TABLE IF NOT EXISTS lyric_drafts (
+  ip         TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_lyric_drafts_ip_created ON lyric_drafts (ip, created_at);

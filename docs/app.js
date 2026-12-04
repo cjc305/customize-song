@@ -1,37 +1,132 @@
+// 兩步驟：1. 填資料 → AI 寫歌詞草稿　2. 確認 / 修改歌詞 → 建立訂單
+const API = window.SONG_API_BASE;
 const form = document.getElementById("order");
 const errorEl = document.getElementById("error");
+const review = document.getElementById("review");
+const lyricsEl = document.getElementById("lyrics");
+const countEl = document.getElementById("lyrics-count");
+const reviewErr = document.getElementById("review-error");
+const btnNext = form.querySelector("button[type=submit]");
+const btnBack = document.getElementById("back");
+const btnRegen = document.getElementById("regen");
+const btnConfirm = document.getElementById("confirm");
 
+function formData() {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+function friendly(err) {
+  return err.message === "Failed to fetch" ? "連不上伺服器，請稍後再試" : err.message;
+}
+
+async function post(path, body) {
+  const res = await fetch(`${API}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(out.error || `請求失敗（${res.status}）`);
+  return out;
+}
+
+function busy(btn, on, label) {
+  btn.disabled = on;
+  if (label) btn.textContent = label;
+}
+
+function updateCount() {
+  countEl.textContent = lyricsEl.value.length;
+}
+lyricsEl.addEventListener("input", updateCount);
+
+function showReview(text) {
+  lyricsEl.value = text;
+  updateCount();
+  reviewErr.textContent = "";
+  form.hidden = true;
+  review.hidden = false;
+  review.scrollIntoView({ behavior: "smooth", block: "start" });
+  lyricsEl.focus({ preventScroll: true });
+}
+
+async function draft() {
+  const out = await post("/api/lyrics", formData());
+  return out.lyrics;
+}
+
+// 步驟 1：寫歌詞
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorEl.textContent = "";
-
-  const data = Object.fromEntries(new FormData(form).entries());
-  if (!data.recipient.trim()) {
+  const d = formData();
+  if (!d.recipient.trim()) {
     errorEl.textContent = "請填寫要送給誰";
     form.recipient.focus();
     return;
   }
-  if (!data.story.trim() && !data.custom_lyrics.trim()) {
-    errorEl.textContent = "請寫一些故事或回憶，或直接提供歌詞";
+  if (d.custom_lyrics.trim()) return showReview(d.custom_lyrics.trim());
+  if (!d.story.trim()) {
+    errorEl.textContent = "請寫一些故事或回憶，或展開「我已經有歌詞了」";
     form.story.focus();
     return;
   }
 
-  const btn = form.querySelector("button[type=submit]");
-  btn.disabled = true;
-  btn.textContent = "送出中…";
+  busy(btnNext, true, "AI 寫歌詞中…");
   try {
-    const res = await fetch(`${window.SONG_API_BASE}/api/orders`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(out.error || `送出失敗（${res.status}）`);
+    showReview(await draft());
+  } catch (err) {
+    errorEl.textContent = friendly(err);
+  } finally {
+    busy(btnNext, false, "下一步：寫歌詞");
+  }
+});
+
+btnBack.addEventListener("click", () => {
+  review.hidden = true;
+  form.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+btnRegen.addEventListener("click", async () => {
+  if (lyricsEl.dataset.edited === "1" && !confirm("重寫會蓋掉你目前修改的歌詞，確定嗎？")) return;
+  reviewErr.textContent = "";
+  if (!formData().story.trim()) {
+    reviewErr.textContent = "要 AI 重寫，請先回上一步寫一些故事";
+    return;
+  }
+  busy(btnRegen, true, "重寫中…");
+  btnConfirm.disabled = true;
+  try {
+    lyricsEl.value = await draft();
+    lyricsEl.dataset.edited = "";
+    updateCount();
+  } catch (err) {
+    reviewErr.textContent = friendly(err);
+  } finally {
+    busy(btnRegen, false, "重寫一版");
+    btnConfirm.disabled = false;
+  }
+});
+lyricsEl.addEventListener("input", () => { lyricsEl.dataset.edited = "1"; });
+
+// 步驟 2：確定歌詞 → 建立訂單
+btnConfirm.addEventListener("click", async () => {
+  reviewErr.textContent = "";
+  const lyrics = lyricsEl.value.trim();
+  if (lyrics.length < 20) {
+    reviewErr.textContent = "歌詞太短了，至少寫幾句吧";
+    lyricsEl.focus();
+    return;
+  }
+  busy(btnConfirm, true, "送出中…");
+  btnRegen.disabled = btnBack.disabled = true;
+  try {
+    const out = await post("/api/orders", { ...formData(), custom_lyrics: lyrics });
     location.href = `song.html?id=${encodeURIComponent(out.id)}`;
   } catch (err) {
-    errorEl.textContent = err.message === "Failed to fetch" ? "連不上伺服器，請稍後再試" : err.message;
-    btn.disabled = false;
-    btn.textContent = "開始寫歌";
+    reviewErr.textContent = friendly(err);
+    busy(btnConfirm, false, "確定，做成歌曲");
+    btnRegen.disabled = btnBack.disabled = false;
   }
 });

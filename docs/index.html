@@ -77,16 +77,30 @@
       </div>
 
       <details>
-        <summary>我想自己寫歌詞</summary>
+        <summary>我已經有歌詞了</summary>
         <label for="custom_lyrics">歌詞 <small>（可用 [Verse]、[Chorus] 標段落）</small></label>
-        <textarea id="custom_lyrics" name="custom_lyrics" maxlength="2000"
+        <textarea id="custom_lyrics" name="custom_lyrics" maxlength="3000"
           placeholder="[Verse]&#10;第一段歌詞…&#10;&#10;[Chorus]&#10;副歌…"></textarea>
       </details>
 
-      <button class="primary" type="submit">開始寫歌</button>
+      <button class="primary" type="submit">下一步：寫歌詞</button>
       <div class="error" id="error" role="alert"></div>
-      <p class="note">歌曲由 AI 生成，通常幾分鐘到幾小時內完成。送出後會得到一個專屬連結，請收藏好。</p>
+      <p class="note">AI 會先寫好歌詞給你看，確認或修改後才開始做成歌曲。</p>
     </form>
+
+    <section id="review" class="card" hidden aria-labelledby="review-title">
+      <h2 id="review-title" class="review-title">確認歌詞</h2>
+      <p class="note review-note">直接在下面修改。<b>[Verse]</b> 是主歌、<b>[Chorus]</b> 是副歌、<b>[Bridge]</b> 是橋段，標籤請保留在單獨一行。</p>
+      <textarea id="lyrics" class="lyrics-edit" maxlength="3000" spellcheck="false" aria-label="歌詞"></textarea>
+      <div class="lyrics-meta"><span id="lyrics-count">0</span> / 3000 字</div>
+      <div class="review-actions">
+        <button type="button" class="secondary" id="back">← 修改資料</button>
+        <button type="button" class="secondary" id="regen">重寫一版</button>
+      </div>
+      <button type="button" class="primary" id="confirm">確定，做成歌曲</button>
+      <div class="error" id="review-error" role="alert"></div>
+      <p class="note">送出後通常幾分鐘到幾小時內完成，會得到一個專屬連結，請收藏好。</p>
+    </section>
 
     <footer>AI 生成的歌曲可能有咬字或旋律上的瑕疵 · 請勿填寫敏感個人資料</footer>
   </div>

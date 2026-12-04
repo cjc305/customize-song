@@ -92,6 +92,19 @@ button.primary {
 button.primary:disabled { opacity: 0.6; cursor: wait; }
 
 .error { color: var(--accent); margin-top: 12px; min-height: 1.5em; }
+
+/* 歌詞確認 */
+.review-title { margin: 0 0 4px; font-size: 1.3rem; }
+.review-note { text-align: left; margin: 0 0 12px; }
+.lyrics-edit { min-height: 420px; line-height: 1.9; font-size: 1rem; }
+.lyrics-meta { text-align: right; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+.review-actions { display: flex; gap: 10px; margin-top: 12px; }
+button.secondary {
+  flex: 1; font: inherit; cursor: pointer;
+  background: var(--accent-soft); color: var(--accent);
+  border: 0; border-radius: 12px; padding: 10px;
+}
+button.secondary:disabled { opacity: 0.6; cursor: wait; }
 .note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 16px; }
 
 /* 歌曲頁 */

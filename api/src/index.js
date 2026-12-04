@@ -1,6 +1,9 @@
 // 客製歌曲 API（Cloudflare Worker + D1 + R2）
 //
+import { draftLyrics } from "./lyrics.js";
+
 // 公開端點（前端用）：
+//   POST /api/lyrics                  用 Gemini 寫歌詞草稿（使用者確認後才送單）
 //   POST /api/orders                  建立訂單
 //   GET  /api/orders/:id              查訂單狀態 / 歌詞 / 音檔網址
 //   GET  /api/audio/:id               串流音檔（支援 Range）
@@ -13,7 +16,7 @@
 const GENRES = ["ballad", "pop", "acoustic", "rock", "rnb", "folk", "edm", "jazz"];
 const VOICES = ["female", "male", "duet"];
 const LIMITS = {
-  recipient: 30, sender: 30, relationship: 30, occasion: 30, story: 1000, custom_lyrics: 2000,
+  recipient: 30, sender: 30, relationship: 30, occasion: 30, story: 1000, custom_lyrics: 3000,
 };
 
 export default {
@@ -38,6 +41,7 @@ async function route(request, env) {
   const m = request.method;
   let p;
 
+  if (m === "POST" && path === "/api/lyrics") return createLyrics(request, env);
   if (m === "POST" && path === "/api/orders") return createOrder(request, env);
   if (m === "GET" && (p = match(path, /^\/api\/orders\/([0-9a-f-]{36})$/))) return getOrder(p[1], request, env);
   if ((m === "GET" || m === "HEAD") && (p = match(path, /^\/api\/audio\/([0-9a-f-]{36})$/))) return getAudio(p[1], request, env);
@@ -55,6 +59,34 @@ async function route(request, env) {
 }
 
 // ---------- 公開端點 ----------
+
+async function createLyrics(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "格式錯誤" }, 400); }
+  const o = {};
+  for (const field of ["recipient", "sender", "relationship", "occasion", "story"]) {
+    o[field] = String(body[field] ?? "").trim().slice(0, LIMITS[field]);
+  }
+  if (!o.recipient) return json({ error: "請填寫要送給誰" }, 400);
+  if (!o.story) return json({ error: "請寫一些故事或回憶" }, 400);
+  o.genre = GENRES.includes(body.genre) ? body.genre : "ballad";
+
+  const ip = request.headers.get("CF-Connecting-IP") || "local";
+  const now = Date.now();
+  const limit = parseInt(env.DAILY_LYRICS_LIMIT_PER_IP || "20", 10);
+  const { n } = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM lyric_drafts WHERE ip = ? AND created_at > ?"
+  ).bind(ip, now - 86400_000).first();
+  if (n >= limit) return json({ error: `今天寫歌詞的次數已達上限（${limit} 次），請明天再來` }, 429);
+  await env.DB.prepare("INSERT INTO lyric_drafts (ip, created_at) VALUES (?, ?)").bind(ip, now).run();
+
+  try {
+    return json({ lyrics: await draftLyrics(o, env) });
+  } catch (err) {
+    console.error("draftLyrics", err);
+    return json({ error: "AI 寫歌詞暫時失敗，請稍後再試，或展開「我想自己寫歌詞」" }, 502);
+  }
+}
 
 async function createOrder(request, env) {
   let body;
