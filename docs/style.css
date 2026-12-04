@@ -1,110 +1,187 @@
+/* 溫暖紙感：米色底、襯線標題、陶土橘強調色 */
 :root {
-  --bg: #fbf7f2;
-  --card: #ffffff;
-  --ink: #2b2420;
-  --muted: #7a6e66;
-  --line: #e9e0d6;
-  --accent: #c8553d;
+  --bg: #f5f1e8;
+  --paper: #fbf9f4;
+  --ink: #2a2622;
+  --muted: #776f66;
+  --faint: #a59c91;
+  --line: #e4ddd0;
+  --line-strong: #d4cbbb;
+  --accent: #c15f3c;
+  --accent-hover: #a94f30;
   --accent-ink: #ffffff;
-  --accent-soft: #f6e4dd;
-  --radius: 14px;
-  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --accent-soft: #f3e3d9;
+  --field: #ffffff;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgba(60, 40, 20, 0.04), 0 8px 28px rgba(60, 40, 20, 0.06);
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b1715;
-    --card: #25201d;
-    --ink: #f2ebe5;
-    --muted: #a99d94;
-    --line: #3a322d;
-    --accent: #e0765d;
-    --accent-soft: #3a2621;
+    --bg: #1f1d1a;
+    --paper: #282521;
+    --ink: #eee8df;
+    --muted: #aaa196;
+    --faint: #7d756b;
+    --line: #38342e;
+    --line-strong: #4a443c;
+    --accent: #df7c58;
+    --accent-hover: #ea8e6c;
+    --accent-ink: #1f1d1a;
+    --accent-soft: #3b2a22;
+    --field: #1f1d1a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 28px rgba(0, 0, 0, 0.25);
   }
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font);
-  line-height: 1.7;
+  font-family: var(--sans);
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
 }
 
-.wrap { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+::selection { background: var(--accent-soft); }
 
-header.hero { text-align: center; padding: 24px 0 8px; }
-header.hero h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 0 0 8px; letter-spacing: 0.02em; }
-header.hero p { color: var(--muted); margin: 0; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 20px 20px 72px; }
+
+/* 品牌列 */
+.brand {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--serif); font-weight: 700; font-size: 1rem;
+  padding: 8px 0 0;
+}
+.brand a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+.mark {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink);
+  font-size: 0.9rem; font-family: var(--sans);
+}
+
+/* 首頁主視覺 */
+header.hero { padding: 56px 0 8px; }
+.eyebrow {
+  margin: 0 0 14px; color: var(--accent);
+  font-size: 0.85rem; font-weight: 600; letter-spacing: 0.12em;
+}
+header.hero h1 {
+  font-family: var(--serif); font-weight: 700;
+  font-size: clamp(2.1rem, 7vw, 3.1rem); line-height: 1.3;
+  margin: 0 0 18px; letter-spacing: 0.01em;
+}
+.lede { color: var(--muted); font-size: 1.05rem; margin: 0; max-width: 34em; }
 
 .steps {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
-  margin: 28px 0; text-align: center; font-size: 0.9rem; color: var(--muted);
+  list-style: none; padding: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  margin: 36px 0 28px; border-top: 1px solid var(--line);
 }
-.steps b { display: block; color: var(--accent); font-size: 1.2rem; }
+.steps li { padding: 14px 4px 0; font-size: 0.92rem; }
+.steps b {
+  display: block; font-family: var(--serif); font-weight: 500;
+  color: var(--accent); font-size: 0.85rem; letter-spacing: 0.06em;
+}
 
+/* 卡片 */
 .card {
-  background: var(--card);
+  background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 24px;
+  padding: 32px;
+  box-shadow: var(--shadow);
 }
+@media (max-width: 520px) { .card { padding: 22px 18px; border-radius: 14px; } }
 
-label { display: block; font-weight: 600; margin: 18px 0 6px; }
-label:first-child { margin-top: 0; }
+h2.section {
+  display: flex; align-items: baseline; gap: 10px;
+  font-family: var(--serif); font-weight: 700; font-size: 1.25rem;
+  margin: 40px 0 4px; padding-top: 28px; border-top: 1px solid var(--line);
+}
+h2.section:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+h2.section span { color: var(--accent); font-size: 0.85rem; font-weight: 500; letter-spacing: 0.06em; }
+
+label { display: block; font-weight: 600; font-size: 0.95rem; margin: 18px 0 8px; }
 label small { font-weight: 400; color: var(--muted); }
 
 input, textarea, select {
   width: 100%;
-  font: inherit;
-  color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
+  font: inherit; color: inherit;
+  background: var(--field);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 11px 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-textarea { min-height: 120px; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+textarea { min-height: 140px; resize: vertical; }
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
 
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; gap: 0; } }
 
+/* 選項膠囊 */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; width: auto; }
 .chips label {
-  margin: 0; font-weight: 400; cursor: pointer;
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+  margin: 0; font-weight: 400; font-size: 0.92rem; cursor: pointer;
+  background: var(--field);
+  border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 15px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
-.chips input:checked + label { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chips label:hover { border-color: var(--accent); }
+.chips input:checked + label { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .chips input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-details { margin-top: 18px; }
-summary { cursor: pointer; color: var(--muted); }
-
-button.primary {
-  display: block; width: 100%; margin-top: 24px;
-  font: inherit; font-weight: 700; font-size: 1.05rem;
-  background: var(--accent); color: var(--accent-ink);
-  border: 0; border-radius: 12px; padding: 14px; cursor: pointer;
+details {
+  margin-top: 24px; border: 1px dashed var(--line-strong); border-radius: 12px; padding: 12px 16px;
 }
+details[open] { border-style: solid; }
+summary { cursor: pointer; color: var(--muted); font-size: 0.95rem; }
+summary:hover { color: var(--ink); }
+
+/* 按鈕 */
+button.primary {
+  display: block; width: 100%; margin-top: 28px;
+  font: inherit; font-weight: 600; font-size: 1.05rem; letter-spacing: 0.02em;
+  background: var(--accent); color: var(--accent-ink);
+  border: 0; border-radius: 12px; padding: 15px; cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+button.primary:hover { background: var(--accent-hover); }
+button.primary:active { transform: translateY(1px); }
 button.primary:disabled { opacity: 0.6; cursor: wait; }
 
-.error { color: var(--accent); margin-top: 12px; min-height: 1.5em; }
+button.secondary {
+  flex: 1; font: inherit; font-size: 0.95rem; cursor: pointer;
+  background: transparent; color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+button.secondary:hover { border-color: var(--ink); background: var(--field); }
+button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.error { color: var(--accent); margin-top: 12px; min-height: 1.5em; font-size: 0.92rem; }
+.error:empty { min-height: 0; margin: 0; }
+.note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 16px; }
 
 /* 歌詞確認 */
-.review-title { margin: 0 0 4px; font-size: 1.3rem; }
-.review-note { text-align: left; margin: 0 0 12px; }
-.lyrics-edit { min-height: 420px; line-height: 1.9; font-size: 1rem; }
-.lyrics-meta { text-align: right; color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
-.review-actions { display: flex; gap: 10px; margin-top: 12px; }
-button.secondary {
-  flex: 1; font: inherit; cursor: pointer;
-  background: var(--accent-soft); color: var(--accent);
-  border: 0; border-radius: 12px; padding: 10px;
-}
-button.secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+.review-title { font-family: var(--serif); margin: 0 0 6px; font-size: 1.5rem; }
+.review-note { text-align: left; margin: 0 0 16px; }
+.lyrics-edit { min-height: 440px; line-height: 2; font-size: 1rem; }
+.lyrics-meta { text-align: right; color: var(--faint); font-size: 0.8rem; margin-top: 6px; }
+.review-actions { display: flex; gap: 10px; margin-top: 14px; }
 
 /* 試聽 */
 .preview-badge {
@@ -112,27 +189,41 @@ button.secondary:disabled { opacity: 0.6; cursor: not-allowed; }
 }
 .status.compact { padding: 8px 0 0; }
 .status.compact .spinner { width: 28px; height: 28px; border-width: 3px; margin-bottom: 4px; }
-.note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 16px; }
 
 /* 歌曲頁 */
-.status { text-align: center; padding: 40px 0; }
+#view { margin-top: 32px; }
+.status { text-align: center; padding: 48px 0; }
+.status h2 { font-family: var(--serif); }
 .spinner {
-  width: 44px; height: 44px; margin: 0 auto 16px;
-  border: 4px solid var(--accent-soft); border-top-color: var(--accent);
+  width: 44px; height: 44px; margin: 0 auto 18px;
+  border: 3px solid var(--accent-soft); border-top-color: var(--accent);
   border-radius: 50%; animation: spin 1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 
-.song-title { text-align: center; margin: 8px 0 4px; font-size: 1.6rem; }
-.song-sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
-audio { width: 100%; margin: 8px 0 20px; }
-.lyrics { white-space: pre-wrap; text-align: center; color: var(--ink); }
-.lyrics .tag { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 14px; }
-.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-.actions a, .actions button {
-  font: inherit; text-decoration: none; color: var(--accent);
-  background: var(--accent-soft); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+.song-title {
+  font-family: var(--serif); font-weight: 700;
+  text-align: center; margin: 8px 0 6px; font-size: clamp(1.7rem, 6vw, 2.2rem); line-height: 1.35;
 }
-footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 40px; }
+.song-sub { text-align: center; color: var(--muted); margin: 0 0 24px; }
+audio { width: 100%; margin: 8px 0 28px; }
+.lyrics {
+  white-space: pre-wrap; text-align: center; color: var(--ink);
+  font-family: var(--serif); font-size: 1.05rem; line-height: 2.1;
+  border-top: 1px solid var(--line); padding-top: 12px;
+}
+.lyrics .tag {
+  display: block; font-family: var(--sans); color: var(--faint);
+  font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 18px;
+}
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
+.actions a, .actions button {
+  font: inherit; font-size: 0.95rem; text-decoration: none; color: var(--ink);
+  background: transparent; border: 1px solid var(--line-strong); border-radius: 999px;
+  padding: 8px 18px; cursor: pointer;
+}
+.actions a:hover, .actions button:hover { border-color: var(--ink); }
+
+footer { text-align: center; color: var(--faint); font-size: 0.8rem; margin-top: 48px; }
 footer a { color: var(--accent); }

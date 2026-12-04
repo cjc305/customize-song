@@ -5,22 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>為他寫一首歌 — AI 客製歌曲</title>
   <meta name="description" content="說說你們的故事，AI 為你寫一首獨一無二的中文歌。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="wrap">
+    <nav class="brand"><span class="mark" aria-hidden="true">♪</span> 為你寫一首歌</nav>
+
     <header class="hero">
-      <h1>為重要的人寫一首歌</h1>
-      <p>說說你們的故事，AI 幫你譜成一首獨一無二的中文歌</p>
+      <p class="eyebrow">AI 客製中文歌</p>
+      <h1>把你們的故事，<br>寫成一首歌。</h1>
+      <p class="lede">說說你們之間的回憶與想說的話，AI 為重要的人譜一首獨一無二的歌——先看歌詞、改到滿意，再做成歌曲。</p>
     </header>
 
-    <div class="steps" aria-label="流程">
-      <div><b>1</b>寫下故事</div>
-      <div><b>2</b>AI 作詞作曲</div>
-      <div><b>3</b>收到專屬歌曲連結</div>
-    </div>
+    <ol class="steps" aria-label="流程">
+      <li><b>01</b><span>寫下故事</span></li>
+      <li><b>02</b><span>確認歌詞</span></li>
+      <li><b>03</b><span>收到專屬歌曲</span></li>
+    </ol>
 
     <form id="order" class="card" novalidate>
+      <h2 class="section"><span>01</span>這首歌送給誰</h2>
       <div class="row">
         <div>
           <label for="recipient">送給誰？</label>
@@ -54,10 +61,12 @@
         </div>
       </div>
 
-      <label for="story">你們的故事、回憶、想說的話</label>
+      <h2 class="section"><span>02</span>你們的故事</h2>
+      <label for="story">回憶、細節、想說的話</label>
       <textarea id="story" name="story" maxlength="1000"
         placeholder="越具體越好：第一次見面的地方、一起做過的事、對方的口頭禪、你一直沒說出口的話…"></textarea>
 
+      <h2 class="section"><span>03</span>歌的樣子</h2>
       <label>曲風</label>
       <div class="chips" role="radiogroup" aria-label="曲風">
         <input type="radio" name="genre" id="g-ballad" value="ballad" checked><label for="g-ballad">抒情</label>
