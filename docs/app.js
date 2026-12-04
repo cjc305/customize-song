@@ -116,10 +116,36 @@ btnRegen.addEventListener("click", async () => {
 });
 lyricsEl.addEventListener("input", () => { lyricsEl.dataset.edited = "1"; });
 
+// 「（主歌 1）」「【副歌】」「副歌：」→ [Verse 1]、[Chorus]（試聽靠段落標籤找出第一段）
+const SECTIONS = [
+  [/^(前奏|intro)$/i, "Intro"],
+  [/^(預副歌|導歌|pre-?chorus)$/i, "Pre-Chorus"],
+  [/^(副歌|chorus|hook)$/i, "Chorus"],
+  [/^(主歌|verse)$/i, "Verse"],
+  [/^(橋段|bridge)$/i, "Bridge"],
+  [/^(間奏|instrumental)$/i, "Instrumental Break"],
+  [/^(尾聲|結尾|outro|ending)$/i, "Outro"],
+];
+const CN_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+function normalizeLyrics(text) {
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const s = line.trim();
+    if (/^《[^》]*》$|^歌名[:：]/.test(s)) continue;
+    const m = s.length <= 20 && s.match(/^[\[（(【〔<]?\s*([^\]）)】〕>\s:：0-9０-９一二三四五六七八九十]+)\s*([0-9０-９一二三四五六七八九十]*)\s*[\]）)】〕>]?\s*[:：]?$/);
+    const hit = m && SECTIONS.find(([re]) => re.test(m[1]));
+    if (hit) {
+      const num = [...m[2]].map((c) => CN_NUM[c] ?? (/[０-９]/.test(c) ? c.charCodeAt(0) - 0xff10 : c)).join("");
+      out.push(`[${hit[1]}${num ? " " + num : ""}]`);
+    } else out.push(line);
+  }
+  return out.join("\n").trim();
+}
+
 // 步驟 2：確定歌詞 → 建立訂單
 btnConfirm.addEventListener("click", async () => {
   reviewErr.textContent = "";
-  const lyrics = lyricsEl.value.trim();
+  const lyrics = normalizeLyrics(lyricsEl.value);
   if (lyrics.length < 20) {
     reviewErr.textContent = "歌詞太短了，至少寫幾句吧";
     lyricsEl.focus();
@@ -132,7 +158,7 @@ btnConfirm.addEventListener("click", async () => {
     location.href = `song.html?id=${encodeURIComponent(out.id)}`;
   } catch (err) {
     reviewErr.textContent = friendly(err);
-    busy(btnConfirm, false, "確定，做成歌曲");
+    busy(btnConfirm, false, "確定，先做試聽");
     btnRegen.disabled = btnBack.disabled = false;
   }
 });

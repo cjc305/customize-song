@@ -126,7 +126,7 @@ async function createOrder(request, env) {
   const id = crypto.randomUUID();
   await env.DB.prepare(
     `INSERT INTO orders (id, stage, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics, ip, created_at)
-     VALUES (?, 'full', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+     VALUES (?, 'preview', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, o.recipient, o.sender, o.relationship, o.occasion, o.story, o.genre, o.voice, o.custom_lyrics, ip, now).run();
 
   return json({ id }, 201);
