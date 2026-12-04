@@ -1,6 +1,7 @@
 // 客製歌曲 API（Cloudflare Worker + D1 + R2）
 //
 import { draftLyrics } from "./lyrics.js";
+import { GENRES } from "./genres.js";
 
 // 公開端點（前端用）：
 //   POST /api/lyrics                  用 Gemini 寫歌詞草稿（使用者確認後才送單）
@@ -13,7 +14,6 @@ import { draftLyrics } from "./lyrics.js";
 //   POST /api/worker/orders/:id/complete  { lyrics }
 //   POST /api/worker/orders/:id/fail      { error }
 
-const GENRES = ["ballad", "pop", "acoustic", "rock", "rnb", "folk", "edm", "jazz"];
 const VOICES = ["female", "male", "duet"];
 const LIMITS = {
   recipient: 30, sender: 30, relationship: 30, occasion: 30, story: 1000, custom_lyrics: 3000,

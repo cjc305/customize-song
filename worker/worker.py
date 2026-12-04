@@ -41,24 +41,43 @@ POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "10"))
 LM_MODEL = os.environ.get("LM_MODEL", "acestep-5Hz-lm-1.7B")
 OFFLOAD = os.environ.get("OFFLOAD", "0") == "1"
 
-GENRE_CAPTION = {
-    "ballad": "A warm, heartfelt Mandarin pop ballad with gentle piano and soft strings, emotional build into the chorus",
-    "pop": "Bright modern Mandarin pop with punchy drums, synths and a catchy, uplifting chorus",
-    "acoustic": "Intimate Mandarin acoustic pop with fingerpicked guitar, light percussion, warm and sincere",
-    "folk": "Gentle Mandarin folk song with acoustic guitar, harmonica touches, nostalgic and storytelling",
-    "rnb": "Smooth Mandarin R&B with soft electric piano, groovy bass and laid-back drums, romantic",
-    "rock": "Energetic Mandarin pop-rock with driving electric guitars, live drums and an anthemic chorus",
-    "jazz": "Cozy Mandarin jazz-pop with brushed drums, upright bass and piano, warm and elegant",
-    "edm": "Uplifting Mandarin electronic pop with four-on-the-floor beat, shimmering synths and a big drop chorus",
+# 曲風：key 要和 api/src/index.js 的 GENRES、docs/index.html 的選項一致
+GENRES = {
+    # key: (caption, bpm)
+    "ballad": ("A warm, heartfelt Mandarin pop ballad with gentle piano and soft strings, emotional build into the chorus", 72),
+    "pop": ("Bright modern Mandarin pop with punchy drums, synths and a catchy, uplifting chorus", 110),
+    "acoustic": ("Intimate Mandarin acoustic pop with fingerpicked guitar, light percussion, warm and sincere", 96),
+    "ukulele": ("Sunny Mandarin acoustic pop with bright ukulele strumming, hand claps and light percussion, cheerful and playful", 112),
+    "piano": ("Minimal Mandarin ballad accompanied only by solo piano, intimate, tender and emotional", 68),
+    "folk": ("Gentle Mandarin folk song with acoustic guitar and harmonica touches, nostalgic and storytelling", 84),
+    "rnb": ("Smooth Mandarin R&B with soft electric piano, groovy bass and laid-back drums, romantic", 88),
+    "citypop": ("Retro Mandarin city pop with funky bass, glossy electric piano, 80s synths and groovy drums, nostalgic and stylish", 104),
+    "lofi": ("Chill Mandarin lo-fi pop with dusty drums, mellow electric piano, vinyl crackle and soft bass, relaxed and cozy", 80),
+    "jazz": ("Cozy Mandarin jazz-pop with brushed drums, upright bass and piano, warm and elegant", 100),
+    "bossa": ("Gentle Mandarin bossa nova with nylon-string guitar, soft brushed percussion and light upright bass, breezy and romantic", 124),
+    "country": ("Warm Mandarin country pop with acoustic guitar, banjo, pedal steel and steady drums, heartfelt", 100),
+    "reggae": ("Laid-back Mandarin reggae with offbeat guitar skanks, deep bass and relaxed one-drop drums, sunny", 80),
+    "latin": ("Mandarin Latin pop with a reggaeton groove, Spanish guitar and hand percussion, warm and danceable", 96),
+    "rock": ("Energetic Mandarin pop-rock with driving electric guitars, live drums and an anthemic chorus", 124),
+    "punk": ("Fast, energetic Mandarin pop-punk with distorted power chords and driving drums, youthful and rebellious", 168),
+    "blues": ("Soulful Mandarin blues with expressive electric guitar licks, Hammond organ and a shuffle rhythm", 78),
+    "hiphop": ("Mandarin hip-hop with boom-bap drums, deep bass and a melodic sung hook, confident and rhythmic", 90),
+    "edm": ("Uplifting Mandarin electronic pop with a four-on-the-floor beat, shimmering synths and a big drop chorus", 126),
+    "kpop": ("Polished K-pop style Mandarin dance-pop with crisp beats, layered synths and an explosive, catchy chorus", 118),
+    "anime": ("High-energy anime theme song style Mandarin pop-rock with soaring melodies, bright guitars and driving drums", 150),
+    "chinese": ("Mandarin Chinese-style pop blending guzheng, erhu and bamboo flute with modern drums and strings, poetic and elegant", 76),
+    "orchestral": ("Cinematic Mandarin orchestral pop with sweeping strings, brass, choir and big timpani, epic and moving", 90),
+    "kids": ("Playful Mandarin children's song with xylophone, ukulele, hand claps and a simple bouncy rhythm, cute and cheerful", 110),
 }
+GENRE_CAPTION = {k: v[0] for k, v in GENRES.items()}
+GENRE_BPM = {k: v[1] for k, v in GENRES.items()}
 # 人聲描述放在 caption 最前面，DiT 對開頭的描述最敏感
 VOICE_CAPTION = {
-    "female": "Solo female singer, tender and clear female vocals throughout",
-    "male": "Solo male singer, warm and sincere male vocals throughout, no female vocals",
+    # 不要寫 "no female vocals"：文字條件裡出現 female 反而會引出女聲
+    "female": "A tender, clear female vocal sings the whole song solo",
+    "male": "A warm, sincere male vocal sings the whole song solo",
     "duet": "Male and female duet, the two singers trading lines and harmonizing together in the chorus",
 }
-GENRE_BPM = {"ballad": 72, "pop": 110, "acoustic": 96, "folk": 84, "rnb": 88, "rock": 124, "jazz": 100, "edm": 126}
-
 
 # ---------- API ----------
 

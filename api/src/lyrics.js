@@ -1,10 +1,7 @@
 // 用 Gemini 寫歌詞草稿（前端確認、修改後才送單生成）
 // 與 worker/lyrics.py 的 PROMPT 保持一致
 
-const GENRE_ZH = {
-  ballad: "抒情", pop: "流行", acoustic: "木吉他", folk: "民謠",
-  rnb: "R&B", rock: "搖滾", jazz: "爵士", edm: "電子",
-};
+import { GENRE_ZH } from "./genres.js";
 
 function buildPrompt(o) {
   const na = (v) => (v && String(v).trim()) || "（未提供）";
