@@ -62,7 +62,8 @@ GENRE_BPM = {"ballad": 72, "pop": 110, "acoustic": 96, "folk": 84, "rnb": 88, "r
 # ---------- API ----------
 
 def api(method, path, body=None, raw=None, timeout=60):
-    headers = {"Authorization": f"Bearer {SECRET}"}
+    # Cloudflare 會擋 Python-urllib 預設 UA（error 1010），要自訂
+    headers = {"Authorization": f"Bearer {SECRET}", "User-Agent": "customize-song-worker/1.0"}
     data = None
     if raw is not None:
         data = raw
