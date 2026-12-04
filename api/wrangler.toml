@@ -2,6 +2,11 @@ name = "customize-song-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 
+# 固定在美國機房執行：Gemini 會拒絕來自部分地區（例如香港機房）的請求
+# （"User location is not supported for the API use."）
+[placement]
+region = "gcp:us-central1"
+
 [vars]
 # 前端網址（GitHub Pages），多個用逗號分隔；本機開發用 localhost
 ALLOWED_ORIGINS = "https://cjc305.github.io,http://localhost:8080,http://127.0.0.1:8080"
