@@ -46,7 +46,7 @@ def write_lyrics(order: dict) -> str:
 
 
 def _gemini(order: dict, key: str) -> str:
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     prompt = PROMPT.format(
         recipient=order["recipient"],
         sender=order.get("sender") or "（未提供）",
