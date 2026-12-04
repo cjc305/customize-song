@@ -1,7 +1,11 @@
 -- 訂單表：一筆訂單 = 一首客製歌
 CREATE TABLE IF NOT EXISTS orders (
   id            TEXT PRIMARY KEY,          -- 隨機 UUID，同時作為私人歌曲連結
-  status        TEXT NOT NULL DEFAULT 'queued',  -- queued | processing | done | failed
+  status        TEXT NOT NULL DEFAULT 'queued',  -- queued | processing | preview_ready | done | failed
+  stage         TEXT NOT NULL DEFAULT 'full',    -- preview | full（queued/processing 時表示在做哪個階段）
+  preview_key   TEXT NOT NULL DEFAULT '',        -- 目前的 Verse 1 試聽
+  pending_preview_key TEXT NOT NULL DEFAULT '',  -- 上傳中的試聽
+  preview_count INTEGER NOT NULL DEFAULT 0,
   recipient     TEXT NOT NULL,             -- 送給誰（名字）
   sender        TEXT NOT NULL DEFAULT '',  -- 誰送的
   relationship  TEXT NOT NULL DEFAULT '',  -- 關係：媽媽、伴侶、朋友…

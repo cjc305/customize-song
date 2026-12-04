@@ -5,16 +5,22 @@ import { GENRES } from "./genres.js";
 
 // 公開端點（前端用）：
 //   POST /api/lyrics                  用 Gemini 寫歌詞草稿（使用者確認後才送單）
-//   POST /api/orders                  建立訂單
-//   GET  /api/orders/:id              查訂單狀態 / 歌詞 / 音檔網址
-//   GET  /api/audio/:id               串流音檔（支援 Range）
+//   POST /api/orders                  建立訂單（先做 Verse 1 試聽）
+//   GET  /api/orders/:id              查訂單狀態 / 歌詞 / 試聽與整首音檔網址
+//   POST /api/orders/:id/confirm      試聽滿意 → 排隊做整首（從試聽延伸）
+//   POST /api/orders/:id/retry        重新試聽（換一個版本，最多 MAX_PREVIEWS 次）
+//   GET  /api/audio/:id[?kind=preview] 串流音檔（支援 Range）
 // 生成端點（本地 worker 用，需 Authorization: Bearer WORKER_SECRET）：
-//   POST /api/worker/claim            領取下一筆排隊中的訂單
-//   PUT  /api/worker/orders/:id/audio 上傳 mp3
-//   POST /api/worker/orders/:id/complete  { lyrics }
-//   POST /api/worker/orders/:id/fail      { error }
+//   POST /api/worker/claim            領取下一筆排隊中的工作（試聽優先），回傳 stage
+//   PUT  /api/worker/orders/:id/audio?kind=preview|full  上傳 mp3
+//   POST /api/worker/orders/:id/preview_done  { lyrics }
+//   POST /api/worker/orders/:id/complete      { lyrics }
+//   POST /api/worker/orders/:id/fail          { error }
+//
+// 狀態：queued / processing（搭配 stage = preview | full）→ preview_ready → … → done / failed
 
 const VOICES = ["female", "male", "duet"];
+const MAX_PREVIEWS = 3;
 const LIMITS = {
   recipient: 30, sender: 30, relationship: 30, occasion: 30, story: 1000, custom_lyrics: 3000,
 };
@@ -44,12 +50,15 @@ async function route(request, env) {
   if (m === "POST" && path === "/api/lyrics") return createLyrics(request, env);
   if (m === "POST" && path === "/api/orders") return createOrder(request, env);
   if (m === "GET" && (p = match(path, /^\/api\/orders\/([0-9a-f-]{36})$/))) return getOrder(p[1], request, env);
-  if ((m === "GET" || m === "HEAD") && (p = match(path, /^\/api\/audio\/([0-9a-f-]{36})$/))) return getAudio(p[1], request, env);
+  if (m === "POST" && (p = match(path, /^\/api\/orders\/([0-9a-f-]{36})\/confirm$/))) return confirmOrder(p[1], env);
+  if (m === "POST" && (p = match(path, /^\/api\/orders\/([0-9a-f-]{36})\/retry$/))) return retryPreview(p[1], env);
+  if ((m === "GET" || m === "HEAD") && (p = match(path, /^\/api\/audio\/([0-9a-f-]{36})$/))) return getAudio(p[1], url, request, env);
 
   if (path.startsWith("/api/worker/")) {
     if (!isWorker(request, env)) return json({ error: "unauthorized" }, 401);
     if (m === "POST" && path === "/api/worker/claim") return claim(env);
     if (m === "PUT" && (p = match(path, /^\/api\/worker\/orders\/([0-9a-f-]{36})\/audio$/))) return putAudio(p[1], request, env);
+    if (m === "POST" && (p = match(path, /^\/api\/worker\/orders\/([0-9a-f-]{36})\/preview_done$/))) return previewDone(p[1], request, env);
     if (m === "POST" && (p = match(path, /^\/api\/worker\/orders\/([0-9a-f-]{36})\/complete$/))) return complete(p[1], request, env);
     if (m === "POST" && (p = match(path, /^\/api\/worker\/orders\/([0-9a-f-]{36})\/fail$/))) return fail(p[1], request, env);
   }
@@ -112,8 +121,8 @@ async function createOrder(request, env) {
 
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    `INSERT INTO orders (id, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics, ip, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO orders (id, stage, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics, ip, created_at)
+     VALUES (?, 'preview', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(id, o.recipient, o.sender, o.relationship, o.occasion, o.story, o.genre, o.voice, o.custom_lyrics, ip, now).run();
 
   return json({ id }, 201);
@@ -121,46 +130,68 @@ async function createOrder(request, env) {
 
 async function getOrder(id, request, env) {
   const row = await env.DB.prepare(
-    "SELECT id, status, recipient, sender, occasion, lyrics, audio_key, created_at, finished_at FROM orders WHERE id = ?"
+    `SELECT id, status, stage, recipient, sender, occasion, lyrics, audio_key, preview_key, preview_count,
+            created_at, finished_at FROM orders WHERE id = ?`
   ).bind(id).first();
   if (!row) return json({ error: "找不到這首歌" }, 404);
 
+  const origin = new URL(request.url).origin;
   const out = {
     id: row.id,
     status: row.status,
+    stage: row.stage,
     recipient: row.recipient,
     sender: row.sender,
     occasion: row.occasion,
     created_at: row.created_at,
     finished_at: row.finished_at,
+    previews_left: Math.max(0, MAX_PREVIEWS - (row.preview_count || 0)),
   };
   if (row.status === "queued") {
-    const { n } = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM orders WHERE status IN ('queued','processing') AND created_at < ?"
-    ).bind(row.created_at).first();
-    out.queue_ahead = n;
+    // 試聽優先處理，所以試聽只算前面的試聽；整首算前面所有工作
+    const q = row.stage === "preview"
+      ? "SELECT COUNT(*) AS n FROM orders WHERE (status = 'processing' OR (status = 'queued' AND stage = 'preview')) AND created_at < ?"
+      : "SELECT COUNT(*) AS n FROM orders WHERE status IN ('queued','processing') AND created_at < ?";
+    out.queue_ahead = (await env.DB.prepare(q).bind(row.created_at).first()).n;
   }
-  if (row.status === "done") {
-    out.lyrics = row.lyrics;
-    out.audio_url = `${new URL(request.url).origin}/api/audio/${row.id}`;
-  }
+  if (row.preview_key) out.preview_url = `${origin}/api/audio/${row.id}?kind=preview&v=${row.preview_count}`;
+  if (row.lyrics) out.lyrics = row.lyrics;
+  if (row.status === "done") out.audio_url = `${origin}/api/audio/${row.id}`;
   return json(out);
 }
 
-async function getAudio(id, request, env) {
-  const row = await env.DB.prepare("SELECT audio_key, recipient FROM orders WHERE id = ? AND status = 'done'").bind(id).first();
-  if (!row || !row.audio_key) return json({ error: "not found" }, 404);
+async function confirmOrder(id, env) {
+  const res = await env.DB.prepare(
+    "UPDATE orders SET status = 'queued', stage = 'full' WHERE id = ? AND status = 'preview_ready'"
+  ).bind(id).run();
+  if (!res.meta.changes) return json({ error: "目前無法確認（試聽還沒好或已經在做整首）" }, 409);
+  return json({ ok: true });
+}
+
+async function retryPreview(id, env) {
+  const res = await env.DB.prepare(
+    "UPDATE orders SET status = 'queued', stage = 'preview' WHERE id = ? AND status = 'preview_ready' AND preview_count < ?"
+  ).bind(id, MAX_PREVIEWS).run();
+  if (!res.meta.changes) return json({ error: `重新試聽最多 ${MAX_PREVIEWS} 次` }, 409);
+  return json({ ok: true });
+}
+
+async function getAudio(id, url, request, env) {
+  const preview = url.searchParams.get("kind") === "preview";
+  const row = await env.DB.prepare("SELECT status, audio_key, preview_key, recipient FROM orders WHERE id = ?").bind(id).first();
+  const key = !row ? "" : preview ? row.preview_key : row.status === "done" ? row.audio_key : "";
+  if (!key) return json({ error: "not found" }, 404);
 
   const headers = new Headers();
   headers.set("Content-Type", "audio/mpeg");
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cache-Control", "private, max-age=86400");
-  const filename = encodeURIComponent(`給${row.recipient}的歌.mp3`);
+  const filename = encodeURIComponent(`給${row.recipient}的歌${preview ? "（試聽）" : ""}.mp3`);
   headers.set("Content-Disposition", `inline; filename*=UTF-8''${filename}`);
 
-  if (!env.AUDIO) return serveFromKV(row.audio_key, request, env, headers);
+  if (!env.AUDIO) return serveFromKV(key, request, env, headers);
 
-  const obj = await env.AUDIO.get(row.audio_key, { range: request.headers });
+  const obj = await env.AUDIO.get(key, { range: request.headers });
   if (!obj) return json({ error: "not found" }, 404);
   headers.set("ETag", obj.httpEtag);
 
@@ -210,18 +241,22 @@ async function claim(env) {
   // 原子領取：只有仍是 queued 的那筆會被改成 processing
   const row = await env.DB.prepare(
     `UPDATE orders SET status = 'processing', started_at = ?
-     WHERE id = (SELECT id FROM orders WHERE status = 'queued' ORDER BY created_at LIMIT 1)
+     WHERE id = (SELECT id FROM orders WHERE status = 'queued'
+                 ORDER BY (stage = 'preview') DESC, created_at LIMIT 1)
        AND status = 'queued'
-     RETURNING id, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics`
+     RETURNING id, stage, recipient, sender, relationship, occasion, story, genre, voice, custom_lyrics,
+               lyrics, preview_key, preview_count`
   ).bind(now).first();
 
   return json({ order: row || null });
 }
 
 async function putAudio(id, request, env) {
-  const row = await env.DB.prepare("SELECT status FROM orders WHERE id = ?").bind(id).first();
-  if (!row || row.status !== "processing") return json({ error: "訂單不在處理中" }, 409);
-  const key = `songs/${id}.mp3`;
+  const kind = new URL(request.url).searchParams.get("kind") === "preview" ? "preview" : "full";
+  const row = await env.DB.prepare("SELECT status, stage, preview_count FROM orders WHERE id = ?").bind(id).first();
+  if (!row || row.status !== "processing" || row.stage !== kind) return json({ error: "訂單不在這個處理階段" }, 409);
+  // 試聽每版用不同 key，避免 KV 快取播到舊版本
+  const key = kind === "preview" ? `previews/${id}-${(row.preview_count || 0) + 1}.mp3` : `songs/${id}.mp3`;
   if (env.AUDIO) {
     await env.AUDIO.put(key, request.body, { httpMetadata: { contentType: "audio/mpeg" } });
   } else {
@@ -229,14 +264,26 @@ async function putAudio(id, request, env) {
     if (buf.byteLength > 24 * 1024 * 1024) return json({ error: "音檔超過 KV 上限 25MB" }, 413);
     await env.AUDIO_KV.put(key, buf);
   }
-  await env.DB.prepare("UPDATE orders SET audio_key = ? WHERE id = ?").bind(key, id).run();
+  const col = kind === "preview" ? "pending_preview_key" : "audio_key";
+  await env.DB.prepare(`UPDATE orders SET ${col} = ? WHERE id = ?`).bind(key, id).run();
   return json({ ok: true, key });
+}
+
+async function previewDone(id, request, env) {
+  const { lyrics = "" } = await request.json().catch(() => ({}));
+  const res = await env.DB.prepare(
+    `UPDATE orders SET status = 'preview_ready', preview_key = pending_preview_key, pending_preview_key = '',
+            preview_count = preview_count + 1, lyrics = ?
+     WHERE id = ? AND status = 'processing' AND stage = 'preview' AND pending_preview_key != ''`
+  ).bind(String(lyrics).slice(0, 5000), id).run();
+  if (!res.meta.changes) return json({ error: "無法完成試聽：狀態不對或尚未上傳" }, 409);
+  return json({ ok: true });
 }
 
 async function complete(id, request, env) {
   const { lyrics = "" } = await request.json().catch(() => ({}));
   const res = await env.DB.prepare(
-    "UPDATE orders SET status = 'done', lyrics = ?, finished_at = ? WHERE id = ? AND status = 'processing' AND audio_key != ''"
+    "UPDATE orders SET status = 'done', lyrics = ?, finished_at = ? WHERE id = ? AND status = 'processing' AND stage = 'full' AND audio_key != ''"
   ).bind(String(lyrics).slice(0, 5000), Date.now(), id).run();
   if (!res.meta.changes) return json({ error: "無法完成：訂單狀態不對或尚未上傳音檔" }, 409);
   return json({ ok: true });

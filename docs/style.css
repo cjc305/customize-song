@@ -104,7 +104,14 @@ button.secondary {
   background: var(--accent-soft); color: var(--accent);
   border: 0; border-radius: 12px; padding: 10px;
 }
-button.secondary:disabled { opacity: 0.6; cursor: wait; }
+button.secondary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* 試聽 */
+.preview-badge {
+  text-align: center; margin: 12px 0 0; font-size: 0.85rem; font-weight: 600; color: var(--accent);
+}
+.status.compact { padding: 8px 0 0; }
+.status.compact .spinner { width: 28px; height: 28px; border-width: 3px; margin-bottom: 4px; }
 .note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 16px; }
 
 /* 歌曲頁 */

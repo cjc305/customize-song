@@ -120,40 +120,104 @@ def load_models():
     return dit, llm
 
 
-def generate(dit, llm, order, lyrics, out_dir):
-    from acestep.inference import GenerationParams, GenerationConfig, generate_music
-
+def caption_for(order):
     genre = order.get("genre") or "ballad"
     voice = VOICE_CAPTION.get(order.get("voice"), VOICE_CAPTION["female"])
-    caption = f"{voice}. {GENRE_CAPTION.get(genre, GENRE_CAPTION['ballad'])}."
-    params = GenerationParams(
-        task_type="text2music", thinking=True, caption=caption, lyrics=lyrics,
-        bpm=GENRE_BPM.get(genre), vocal_language="zh", duration=-1,
-        inference_steps=8, shift=3.0, seed=-1,
-        # 預設會讓 LM 改寫 caption，改寫後常把「男聲」弄丟 → 關掉，DiT 直接用我們的 caption
-        use_cot_caption=False,
-        use_cot_language=False,
-    )
-    print(f"[worker] caption: {caption}", flush=True)
-    config = GenerationConfig(batch_size=1, audio_format="mp3")
-    result = generate_music(dit, llm, params=params, config=config, save_dir=out_dir)
+    return f"{voice}. {GENRE_CAPTION.get(genre, GENRE_CAPTION['ballad'])}.", GENRE_BPM.get(genre)
+
+
+def lyric_lines(text):
+    return [l for l in text.splitlines() if l.strip() and not l.strip().startswith("[")]
+
+
+def first_verse(lyrics):
+    """取開頭到第一段主歌（含前面的 Intro）結束為止，作為試聽歌詞。"""
+    out, got_lyric = [], False
+    for line in lyrics.splitlines():
+        is_tag = line.strip().startswith("[")
+        if is_tag and got_lyric:
+            break
+        out.append(line)
+        if line.strip() and not is_tag:
+            got_lyric = True
+    return "\n".join(out).strip() or lyrics
+
+
+def run(dit, llm, params, out_dir, fmt="mp3"):
+    from acestep.inference import GenerationConfig, generate_music
+
+    result = generate_music(dit, llm, params=params, config=GenerationConfig(batch_size=1, audio_format=fmt),
+                            save_dir=out_dir)
     if not result.success or not result.audios:
         raise RuntimeError(f"生成失敗：{result.status_message}")
     return result.audios[0]["path"]
 
 
+def text2music(dit, llm, order, lyrics, out_dir):
+    from acestep.inference import GenerationParams
+
+    caption, bpm = caption_for(order)
+    print(f"[worker] caption: {caption}", flush=True)
+    params = GenerationParams(
+        task_type="text2music", thinking=True, caption=caption, lyrics=lyrics,
+        bpm=bpm, vocal_language="zh", duration=-1, inference_steps=8, shift=3.0, seed=-1,
+        # 預設會讓 LM 改寫 caption，改寫後常把「男聲」弄丟 → 關掉，DiT 直接用我們的 caption
+        use_cot_caption=False, use_cot_language=False,
+    )
+    return run(dit, llm, params, out_dir)
+
+
+def extend(dit, llm, order, lyrics, preview_path, out_dir):
+    """保留試聽不動，從結尾往後生成（outpainting）成整首。"""
+    import soundfile as sf
+    from acestep.inference import GenerationParams
+
+    caption, bpm = caption_for(order)
+    d1 = sf.info(preview_path).duration
+    n1 = max(1, len(lyric_lines(first_verse(lyrics))))
+    total = min(240.0, max(d1 + 30, d1 * len(lyric_lines(lyrics)) / n1 + 8))
+    print(f"[worker] 延伸：試聽 {d1:.1f}s → 目標 {total:.0f}s", flush=True)
+    params = GenerationParams(
+        task_type="repaint", src_audio=preview_path, repainting_start=max(0.0, d1 - 1.5), repainting_end=total,
+        chunk_mask_mode="explicit", caption=caption, lyrics=lyrics, bpm=bpm, vocal_language="zh",
+        inference_steps=8, shift=3.0, seed=-1,
+    )
+    return run(dit, llm, params, out_dir)
+
+
+def download(url, path):
+    req = urllib.request.Request(url, headers={"User-Agent": "customize-song-worker/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
+        shutil.copyfileobj(r, f)
+
+
+def upload(oid, kind, path):
+    with open(path, "rb") as f:
+        api("PUT", f"/api/worker/orders/{oid}/audio?kind={kind}", raw=f.read(), timeout=300)
+
+
 def process(dit, llm, order):
     oid = order["id"]
+    stage = order.get("stage") or "full"
     t0 = time.time()
-    print(f"[worker] 開始 {oid}（給 {order['recipient']}）", flush=True)
+    print(f"[worker] 開始 {oid}（給 {order['recipient']}，{stage}）", flush=True)
     out_dir = tempfile.mkdtemp(prefix="song_")
     try:
-        lyrics = write_lyrics(order)
-        path = generate(dit, llm, order, lyrics, out_dir)
-        with open(path, "rb") as f:
-            api("PUT", f"/api/worker/orders/{oid}/audio", raw=f.read(), timeout=300)
-        api("POST", f"/api/worker/orders/{oid}/complete", body={"lyrics": lyrics})
-        print(f"[worker] 完成 {oid}（{time.time() - t0:.0f}s）", flush=True)
+        lyrics = (order.get("lyrics") or "").strip() or write_lyrics(order)
+        if stage == "preview":
+            path = text2music(dit, llm, order, first_verse(lyrics), out_dir)
+            upload(oid, "preview", path)
+            api("POST", f"/api/worker/orders/{oid}/preview_done", body={"lyrics": lyrics})
+        else:
+            if order.get("preview_key"):
+                prev = os.path.join(out_dir, "preview.mp3")
+                download(f"{API_BASE}/api/audio/{oid}?kind=preview&v={order.get('preview_count', 0)}", prev)
+                path = extend(dit, llm, order, lyrics, prev, out_dir)
+            else:  # 舊訂單沒有試聽：直接做整首
+                path = text2music(dit, llm, order, lyrics, out_dir)
+            upload(oid, "full", path)
+            api("POST", f"/api/worker/orders/{oid}/complete", body={"lyrics": lyrics})
+        print(f"[worker] 完成 {oid} {stage}（{time.time() - t0:.0f}s）", flush=True)
     except Exception as e:
         traceback.print_exc()
         try:

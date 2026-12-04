@@ -25,5 +25,5 @@ lyrics = """[Verse 1]
 
 dit, llm = worker.load_models()
 t0 = time.time()
-path = worker.generate(dit, llm, {"genre": "acoustic", "voice": voice}, lyrics, out)
+path = worker.text2music(dit, llm, {"genre": "acoustic", "voice": voice}, lyrics, out)
 print(f"[test] {voice} {time.time() - t0:.0f}s -> {path}", flush=True)

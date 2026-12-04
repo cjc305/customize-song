@@ -132,7 +132,7 @@ btnConfirm.addEventListener("click", async () => {
     location.href = `song.html?id=${encodeURIComponent(out.id)}`;
   } catch (err) {
     reviewErr.textContent = friendly(err);
-    busy(btnConfirm, false, "確定，做成歌曲");
+    busy(btnConfirm, false, "確定，先做試聽");
     btnRegen.disabled = btnBack.disabled = false;
   }
 });
