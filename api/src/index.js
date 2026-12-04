@@ -134,7 +134,7 @@ async function createOrder(request, env) {
 
 async function getOrder(id, request, env) {
   const row = await env.DB.prepare(
-    `SELECT id, status, stage, recipient, sender, occasion, lyrics, audio_key, preview_key, preview_count,
+    `SELECT id, status, stage, recipient, sender, occasion, lyrics, custom_lyrics, audio_key, preview_key, preview_count,
             created_at, finished_at FROM orders WHERE id = ?`
   ).bind(id).first();
   if (!row) return json({ error: "找不到這首歌" }, 404);
@@ -159,7 +159,8 @@ async function getOrder(id, request, env) {
     out.queue_ahead = (await env.DB.prepare(q).bind(row.created_at).first()).n;
   }
   if (row.preview_key) out.preview_url = `${origin}/api/audio/${row.id}?kind=preview&v=${row.preview_count}`;
-  if (row.lyrics) out.lyrics = row.lyrics;
+  // 製作中還沒有 worker 回傳的歌詞，先顯示使用者確認過的歌詞
+  if (row.lyrics || row.custom_lyrics) out.lyrics = row.lyrics || row.custom_lyrics;
   if (row.status === "done") out.audio_url = `${origin}/api/audio/${row.id}`;
   return json(out);
 }

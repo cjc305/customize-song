@@ -17,7 +17,7 @@ function el(tag, attrs = {}, ...children) {
 }
 
 function render(...nodes) {
-  view.replaceChildren(...nodes);
+  view.replaceChildren(...nodes.filter((n) => n != null && n !== false && n !== ""));
 }
 
 function title(order) {
