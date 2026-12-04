@@ -51,10 +51,11 @@ GENRE_CAPTION = {
     "jazz": "Cozy Mandarin jazz-pop with brushed drums, upright bass and piano, warm and elegant",
     "edm": "Uplifting Mandarin electronic pop with four-on-the-floor beat, shimmering synths and a big drop chorus",
 }
+# 人聲描述放在 caption 最前面，DiT 對開頭的描述最敏感
 VOICE_CAPTION = {
-    "female": "tender, clear female vocal",
-    "male": "warm, sincere male vocal",
-    "duet": "male and female duet vocals trading lines and harmonizing in the chorus",
+    "female": "Solo female singer, tender and clear female vocals throughout",
+    "male": "Solo male singer, warm and sincere male vocals throughout, no female vocals",
+    "duet": "Male and female duet, the two singers trading lines and harmonizing together in the chorus",
 }
 GENRE_BPM = {"ballad": 72, "pop": 110, "acoustic": 96, "folk": 84, "rnb": 88, "rock": 124, "jazz": 100, "edm": 126}
 
@@ -104,12 +105,17 @@ def generate(dit, llm, order, lyrics, out_dir):
     from acestep.inference import GenerationParams, GenerationConfig, generate_music
 
     genre = order.get("genre") or "ballad"
-    caption = f"{GENRE_CAPTION.get(genre, GENRE_CAPTION['ballad'])}, {VOICE_CAPTION.get(order.get('voice'), VOICE_CAPTION['female'])}."
+    voice = VOICE_CAPTION.get(order.get("voice"), VOICE_CAPTION["female"])
+    caption = f"{voice}. {GENRE_CAPTION.get(genre, GENRE_CAPTION['ballad'])}."
     params = GenerationParams(
         task_type="text2music", thinking=True, caption=caption, lyrics=lyrics,
         bpm=GENRE_BPM.get(genre), vocal_language="zh", duration=-1,
         inference_steps=8, shift=3.0, seed=-1,
+        # 預設會讓 LM 改寫 caption，改寫後常把「男聲」弄丟 → 關掉，DiT 直接用我們的 caption
+        use_cot_caption=False,
+        use_cot_language=False,
     )
+    print(f"[worker] caption: {caption}", flush=True)
     config = GenerationConfig(batch_size=1, audio_format="mp3")
     result = generate_music(dit, llm, params=params, config=config, save_dir=out_dir)
     if not result.success or not result.audios:

@@ -12,7 +12,8 @@ const btnRegen = document.getElementById("regen");
 const btnConfirm = document.getElementById("confirm");
 
 function formData() {
-  return Object.fromEntries(new FormData(form).entries());
+  // disabled 的「請選擇」不會出現在 FormData，補成空字串
+  return { occasion: "", ...Object.fromEntries(new FormData(form).entries()) };
 }
 
 function friendly(err) {
@@ -63,6 +64,11 @@ form.addEventListener("submit", async (e) => {
   if (!d.recipient.trim()) {
     errorEl.textContent = "請填寫要送給誰";
     form.recipient.focus();
+    return;
+  }
+  if (!d.occasion) {
+    errorEl.textContent = "請選擇場合";
+    form.occasion.focus();
     return;
   }
   if (d.custom_lyrics.trim()) return showReview(d.custom_lyrics.trim());

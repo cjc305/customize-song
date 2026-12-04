@@ -84,7 +84,7 @@ async function createLyrics(request, env) {
     return json({ lyrics: await draftLyrics(o, env) });
   } catch (err) {
     console.error("draftLyrics", err);
-    return json({ error: "AI 寫歌詞暫時失敗，請稍後再試，或展開「我想自己寫歌詞」" }, 502);
+    return json({ error: "AI 寫歌詞暫時失敗，請稍後再試，或展開「我已經有歌詞了」" }, 502);
   }
 }
 

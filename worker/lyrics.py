@@ -82,9 +82,23 @@ def _clean(text: str) -> str:
     return text[:3000]
 
 
+# 模板副歌第二句依場合換，避免「感謝快樂」這種句子
+OCCASION_LINE = {
+    "生日": "生日快樂 願你天天開心",
+    "週年紀念": "週年快樂 謝謝你一直都在",
+    "告白": "我喜歡你 這句話想親口說",
+    "婚禮": "新婚快樂 從今以後牽手走",
+    "母親節": "母親節快樂 謝謝你的愛",
+    "父親節": "父親節快樂 謝謝你的肩膀",
+    "感謝": "真的謝謝你 一路陪著我",
+    "畢業": "畢業快樂 勇敢走向明天",
+    "想念": "好想念你 不管相隔多遠",
+}
+
+
 def _template(order: dict) -> str:
     name = order["recipient"]
-    occasion = order.get("occasion") or "今天"
+    line2 = OCCASION_LINE.get(order.get("occasion"), "說聲謝謝你 有你真好")
     sender = order.get("sender") or "我"
     # 取故事的第一個短句（在標點處斷開），太長就退回通用句
     clauses = [c.strip() for c in re.split(r"[，。,.!！?？、；;\n「」\"]", order.get("story") or "") if c.strip()]
@@ -97,7 +111,7 @@ def _template(order: dict) -> str:
 
 [Chorus]
 {name} 這首歌送給你
-{occasion}快樂 說聲謝謝你
+{line2}
 不管未來 走到哪裡
 {sender} 都會陪在你身邊
 
@@ -109,7 +123,7 @@ def _template(order: dict) -> str:
 
 [Chorus]
 {name} 這首歌送給你
-{occasion}快樂 說聲謝謝你
+{line2}
 不管未來 走到哪裡
 {sender} 都會陪在你身邊
 
