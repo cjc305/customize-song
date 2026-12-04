@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>為他寫一首歌 — AI 客製歌曲</title>
+  <meta name="description" content="說說你們的故事，AI 為你寫一首獨一無二的中文歌。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>為重要的人寫一首歌</h1>
+      <p>說說你們的故事，AI 幫你譜成一首獨一無二的中文歌</p>
+    </header>
+
+    <div class="steps" aria-label="流程">
+      <div><b>1</b>寫下故事</div>
+      <div><b>2</b>AI 作詞作曲</div>
+      <div><b>3</b>收到專屬歌曲連結</div>
+    </div>
+
+    <form id="order" class="card" novalidate>
+      <div class="row">
+        <div>
+          <label for="recipient">送給誰？</label>
+          <input id="recipient" name="recipient" maxlength="30" placeholder="例如：媽媽、小美" required>
+        </div>
+        <div>
+          <label for="sender">你的名字 <small>（選填）</small></label>
+          <input id="sender" name="sender" maxlength="30" placeholder="例如：阿明">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="relationship">你們的關係</label>
+          <input id="relationship" name="relationship" maxlength="30" placeholder="例如：母子、交往三年">
+        </div>
+        <div>
+          <label for="occasion">場合</label>
+          <select id="occasion" name="occasion">
+            <option>生日</option>
+            <option>週年紀念</option>
+            <option>告白</option>
+            <option>婚禮</option>
+            <option>母親節</option>
+            <option>父親節</option>
+            <option>感謝</option>
+            <option>畢業</option>
+            <option>想念</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="story">你們的故事、回憶、想說的話</label>
+      <textarea id="story" name="story" maxlength="1000"
+        placeholder="越具體越好：第一次見面的地方、一起做過的事、對方的口頭禪、你一直沒說出口的話…"></textarea>
+
+      <label>曲風</label>
+      <div class="chips" role="radiogroup" aria-label="曲風">
+        <input type="radio" name="genre" id="g-ballad" value="ballad" checked><label for="g-ballad">抒情</label>
+        <input type="radio" name="genre" id="g-pop" value="pop"><label for="g-pop">流行</label>
+        <input type="radio" name="genre" id="g-acoustic" value="acoustic"><label for="g-acoustic">木吉他</label>
+        <input type="radio" name="genre" id="g-folk" value="folk"><label for="g-folk">民謠</label>
+        <input type="radio" name="genre" id="g-rnb" value="rnb"><label for="g-rnb">R&amp;B</label>
+        <input type="radio" name="genre" id="g-rock" value="rock"><label for="g-rock">搖滾</label>
+        <input type="radio" name="genre" id="g-jazz" value="jazz"><label for="g-jazz">爵士</label>
+        <input type="radio" name="genre" id="g-edm" value="edm"><label for="g-edm">電子</label>
+      </div>
+
+      <label>歌手</label>
+      <div class="chips" role="radiogroup" aria-label="歌手">
+        <input type="radio" name="voice" id="v-female" value="female" checked><label for="v-female">女聲</label>
+        <input type="radio" name="voice" id="v-male" value="male"><label for="v-male">男聲</label>
+        <input type="radio" name="voice" id="v-duet" value="duet"><label for="v-duet">男女對唱</label>
+      </div>
+
+      <details>
+        <summary>我想自己寫歌詞</summary>
+        <label for="custom_lyrics">歌詞 <small>（可用 [Verse]、[Chorus] 標段落）</small></label>
+        <textarea id="custom_lyrics" name="custom_lyrics" maxlength="2000"
+          placeholder="[Verse]&#10;第一段歌詞…&#10;&#10;[Chorus]&#10;副歌…"></textarea>
+      </details>
+
+      <button class="primary" type="submit">開始寫歌</button>
+      <div class="error" id="error" role="alert"></div>
+      <p class="note">歌曲由 AI 生成，通常幾分鐘到幾小時內完成。送出後會得到一個專屬連結，請收藏好。</p>
+    </form>
+
+    <footer>AI 生成的歌曲可能有咬字或旋律上的瑕疵 · 請勿填寫敏感個人資料</footer>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

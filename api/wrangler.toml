@@ -1,0 +1,24 @@
+name = "customize-song-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# 前端網址（GitHub Pages），多個用逗號分隔；本機開發用 localhost
+ALLOWED_ORIGINS = "https://cjc305.github.io,http://localhost:8080,http://127.0.0.1:8080"
+# 每個 IP 每 24 小時可下的單數（防濫用）
+DAILY_LIMIT_PER_IP = "5"
+# processing 超過幾分鐘視為 worker 掛掉，重新排隊
+STALE_MINUTES = "20"
+
+# WORKER_SECRET 是祕密，不要寫在這裡：
+#   本機：寫在 api/.dev.vars
+#   正式：npx wrangler secret put WORKER_SECRET
+
+[[d1_databases]]
+binding = "DB"
+database_name = "customize-song"
+database_id = "REPLACE_WITH_D1_ID"   # npx wrangler d1 create customize-song 後填入
+
+[[r2_buckets]]
+binding = "AUDIO"
+bucket_name = "customize-song-audio"

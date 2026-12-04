@@ -1,0 +1,13 @@
+# 第三方模型程式碼與權重（各自 clone / 下載）
+ACE-Step-1.5/
+
+# 祕密
+.env
+.dev.vars
+
+# 產物
+node_modules/
+.wrangler/
+test_output/
+*.log
+__pycache__/

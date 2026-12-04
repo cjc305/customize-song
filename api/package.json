@@ -1,0 +1,14 @@
+{
+  "name": "customize-song-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "db:init:local": "wrangler d1 execute customize-song --local --file=schema.sql",
+    "db:init:remote": "wrangler d1 execute customize-song --remote --file=schema.sql",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

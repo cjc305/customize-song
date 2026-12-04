@@ -1,0 +1,118 @@
+:root {
+  --bg: #fbf7f2;
+  --card: #ffffff;
+  --ink: #2b2420;
+  --muted: #7a6e66;
+  --line: #e9e0d6;
+  --accent: #c8553d;
+  --accent-ink: #ffffff;
+  --accent-soft: #f6e4dd;
+  --radius: 14px;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1715;
+    --card: #25201d;
+    --ink: #f2ebe5;
+    --muted: #a99d94;
+    --line: #3a322d;
+    --accent: #e0765d;
+    --accent-soft: #3a2621;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.7;
+}
+
+.wrap { max-width: 680px; margin: 0 auto; padding: 32px 20px 64px; }
+
+header.hero { text-align: center; padding: 24px 0 8px; }
+header.hero h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 0 0 8px; letter-spacing: 0.02em; }
+header.hero p { color: var(--muted); margin: 0; }
+
+.steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+  margin: 28px 0; text-align: center; font-size: 0.9rem; color: var(--muted);
+}
+.steps b { display: block; color: var(--accent); font-size: 1.2rem; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+label { display: block; font-weight: 600; margin: 18px 0 6px; }
+label:first-child { margin-top: 0; }
+label small { font-weight: 400; color: var(--muted); }
+
+input, textarea, select {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+textarea { min-height: 120px; resize: vertical; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips label {
+  margin: 0; font-weight: 400; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+}
+.chips input:checked + label { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chips input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+details { margin-top: 18px; }
+summary { cursor: pointer; color: var(--muted); }
+
+button.primary {
+  display: block; width: 100%; margin-top: 24px;
+  font: inherit; font-weight: 700; font-size: 1.05rem;
+  background: var(--accent); color: var(--accent-ink);
+  border: 0; border-radius: 12px; padding: 14px; cursor: pointer;
+}
+button.primary:disabled { opacity: 0.6; cursor: wait; }
+
+.error { color: var(--accent); margin-top: 12px; min-height: 1.5em; }
+.note { color: var(--muted); font-size: 0.85rem; text-align: center; margin-top: 16px; }
+
+/* 歌曲頁 */
+.status { text-align: center; padding: 40px 0; }
+.spinner {
+  width: 44px; height: 44px; margin: 0 auto 16px;
+  border: 4px solid var(--accent-soft); border-top-color: var(--accent);
+  border-radius: 50%; animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+.song-title { text-align: center; margin: 8px 0 4px; font-size: 1.6rem; }
+.song-sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
+audio { width: 100%; margin: 8px 0 20px; }
+.lyrics { white-space: pre-wrap; text-align: center; color: var(--ink); }
+.lyrics .tag { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 14px; }
+.actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+.actions a, .actions button {
+  font: inherit; text-decoration: none; color: var(--accent);
+  background: var(--accent-soft); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer;
+}
+footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 40px; }
+footer a { color: var(--accent); }
